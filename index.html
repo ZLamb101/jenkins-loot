@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Guild loot</title>
+<style>
+:root {
+  --desk: #2c4a3e; --paper: #e6efe2; --rule: #a9c4ad; --margin: #b5423a;
+  --ink: #1d2b25; --faded: #4d6258; --epic: #6b2a96;
+  --slab: Rockwell, "Rockwell Nova", "Roboto Slab", "DejaVu Serif", Georgia, serif;
+  --text: "Gill Sans", "Gill Sans MT", "Trebuchet MS", Candara, Calibri, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 17px/1.5 var(--text); color-scheme: light; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--margin); outline-offset: 2px; }
+h1, h2 { font-family: var(--slab); margin: 0; line-height: 1.15; text-wrap: balance; }
+
+.gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.gate form { background: var(--paper); border-left: 6px solid var(--margin); padding: 32px; width: min(100%, 400px); }
+.gate h1 { font-size: 30px; }
+.gate p { margin: 10px 0 20px; color: var(--faded); }
+.gate label { display: block; }
+.gate input[type=password] { width: 100%; margin: 4px 0 14px; padding: 10px 12px; border: 1px solid var(--faded); background: #fff; }
+.gate button { margin-top: 18px; padding: 10px 20px; border: 0; background: var(--ink); color: #fff; cursor: pointer; }
+.gate button:disabled { opacity: .65; cursor: default; }
+.gate .error { color: #97271f; margin: 12px 0 0; min-height: 1.5em; }
+
+.book { max-width: 1000px; margin: 0 auto; min-height: 100vh; background: var(--paper); }
+.book header { padding: 40px 32px 20px 112px; }
+.book h1 { font-size: 44px; }
+.book header p { margin: 6px 0 0; color: var(--faded); }
+.tools { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 0 32px 24px 112px; }
+.tools input[type=search] { flex: 1 1 220px; min-width: 0; padding: 8px 12px; border: 1px solid var(--faded); background: #fff; }
+.tools select { padding: 8px; border: 1px solid var(--faded); background: #fff; }
+.tools label { display: flex; gap: 8px; align-items: center; }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }
+
+/* One entry per raider. The red line is the ledger's margin, with the count written in it. */
+.entry { display: grid; grid-template-columns: 80px minmax(0, 1fr); border-top: 1px solid var(--rule); }
+.count { padding: 16px 14px 16px 0; text-align: right; font: 700 28px/1.1 var(--slab); border-right: 2px solid var(--margin); font-variant-numeric: tabular-nums; }
+.body { padding: 16px 32px 20px 30px; }
+.who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.who h2 { font-size: 22px; }
+.who .class { padding-left: 18px; position: relative; }
+.who .class::before { content: ""; position: absolute; left: 0; top: .42em; width: 11px; height: 11px; background: var(--c, var(--faded)); border: 1px solid var(--ink); }
+.who .last { margin-left: auto; color: var(--faded); }
+.items { list-style: none; margin: 8px 0 0; padding: 0; }
+.items li { display: grid; grid-template-columns: minmax(0, 1fr) auto 7.5em; gap: 14px; padding: 5px 0; border-top: 1px dotted var(--rule); }
+.items a { color: var(--epic); font-weight: 600; text-decoration-thickness: 1px; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.items .off { color: var(--faded); }
+.items time { text-align: right; color: var(--faded); font-variant-numeric: tabular-nums; }
+.more { margin-top: 8px; padding: 4px 0; border: 0; background: none; text-decoration: underline; cursor: pointer; }
+.empty { padding: 32px 32px 48px 112px; border-top: 1px solid var(--rule); margin: 0; }
+.dust .count, .dust h2 { color: var(--faded); }
+
+@media (max-width: 640px) {
+  .book header { padding: 28px 18px 16px 70px; } .book h1 { font-size: 34px; }
+  .tools { padding: 0 18px 20px 70px; } .empty { padding: 24px 18px 40px 70px; }
+  .entry { grid-template-columns: 52px minmax(0, 1fr); }
+  .count { font-size: 22px; padding-right: 10px; } .body { padding: 14px 18px 18px 16px; }
+  .who .last { margin-left: 0; width: 100%; }
+  .items li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; }
+  .items a { grid-column: 1 / -1; justify-self: start; } .items time { grid-column: 1; grid-row: 2; text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="gate" id="gate">
+  <form id="unlock">
+    <h1>Guild loot</h1>
+    <p>Type <strong>/loot</strong> in our Discord to get the password.</p>
+    <label>Password <input type="password" id="password" autocomplete="current-password" required></label>
+    <label><input type="checkbox" id="remember"> Remember on this device</label>
+    <button id="open">Open loot</button>
+    <p class="error" id="error" role="alert"></p>
+  </form>
+</div>
+
+<main class="book" id="book" hidden>
+  <header><h1>Guild loot</h1><p id="summary"></p></header>
+  <div class="tools">
+    <input type="search" id="search" placeholder="Find a raider or item" aria-label="Find a raider or item">
+    <select id="sort" aria-label="Sort raiders">
+      <option value="most">Most loot first</option>
+      <option value="least">Least loot first</option>
+      <option value="recent">Latest win first</option>
+      <option value="name">Name</option>
+    </select>
+    <label><input type="checkbox" id="main"> Main spec only</label>
+  </div>
+  <div id="list"></div>
+</main>
+
+<script>
+const PAYLOAD = {"salt": "xt5gV3fyQZa+U4H3D5klzw==", "iv": "qqWSYXwqlMHus1Xp", "data": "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"};
+const ROUNDS = 600000, SHORT = 6;
+const COLORS = { Druid: "#e8730a", Hunter: "#7fa842", Mage: "#2fa9d0", Paladin: "#e07ba4", Priest: "#ffffff",
+  Rogue: "#e8d83a", Shaman: "#1f62c9", Warlock: "#7b74cf", Warrior: "#a97c50" };
+const $ = id => document.getElementById(id);
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let DATA = null;
+const opened = new Set();
+
+async function unlock(password) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: bytes(PAYLOAD.salt), iterations: ROUNDS },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(PAYLOAD.iv) }, key, bytes(PAYLOAD.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+}
+const day = d => new Date(d + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+function itemRow(i) {
+  const link = el("a", { href: "https://www.wowhead.com/forever/item=" + i.id, target: "_blank", rel: "noopener noreferrer" }, i.name);
+  return el("li", {}, link, el("span", { className: "off" }, i.off ? "Off spec" : ""), el("time", { dateTime: i.date }, day(i.date)));
+}
+
+function entry(r, items, dust) {
+  const all = opened.has(r.name) || items.length <= SHORT + 1;
+  const who = el("div", { className: "who" }, el("h2", {}, r.name));
+  if (r.class) {
+    const c = el("span", { className: "class" }, r.class);
+    c.style.setProperty("--c", COLORS[r.class] || "");
+    who.append(c);
+  }
+  if (!dust) {
+    const off = items.filter(i => i.off).length;
+    who.append(el("span", { className: "last" }, [[items.length - off, "main"], [off, "off"]].filter(x => x[0]).map(x => `${x[0]} ${x[1]} spec`).join(", ")));
+  }
+  const body = el("div", { className: "body" }, who, el("ul", { className: "items" }, ...(all ? items : items.slice(0, SHORT)).map(itemRow)));
+  if (!all) {
+    const more = el("button", { className: "more", type: "button" }, `Show all ${items.length} items`);
+    more.onclick = () => { opened.add(r.name); draw(); };
+    body.append(more);
+  }
+  return el("section", { className: "entry" + (dust ? " dust" : "") }, el("div", { className: "count" }, String(items.length)), body);
+}
+
+function draw() {
+  const q = $("search").value.trim().toLowerCase(), main = $("main").checked, sort = $("sort").value;
+  const pick = (name, items) => {
+    if (main) items = items.filter(i => !i.off);
+    return !q || name.toLowerCase().includes(q) ? items : items.filter(i => i.name.toLowerCase().includes(q));
+  };
+  const shown = DATA.raiders.map(r => [r, pick(r.name, r.items)]).filter(x => x[1].length);
+  const name = (a, b) => a[0].name.localeCompare(b[0].name);
+  shown.sort((a, b) => (sort === "most" ? b[1].length - a[1].length : sort === "least" ? a[1].length - b[1].length :
+    sort === "recent" ? b[1][0].date.localeCompare(a[1][0].date) : 0) || name(a, b));
+  const out = shown.map(([r, items]) => entry(r, items));
+  const dust = pick("Disenchanted", DATA.disenchanted);
+  if (dust.length) out.push(entry({ name: "Disenchanted" }, dust, true));
+  if (!out.length) out.push(el("p", { className: "empty" }, q || main ? "Nothing matches. Clear the search or turn off main spec only." :
+    "No loot yet. An officer can add some with /lootadd in Discord."));
+  $("list").replaceChildren(...out);
+}
+
+function show(data) {
+  DATA = data;
+  const n = data.raiders.reduce((t, r) => t + r.items.length, 0);
+  $("summary").textContent = `${n} ${n === 1 ? "item" : "items"} to ${data.raiders.length} ${data.raiders.length === 1 ? "raider" : "raiders"}. Updated ${day(data.updated)}.`;
+  $("gate").hidden = true; $("book").hidden = false;
+  draw();
+}
+
+const saved = { get() { try { return localStorage.getItem("loot-password"); } catch { return null; } },
+  set(v) { try { v ? localStorage.setItem("loot-password", v) : localStorage.removeItem("loot-password"); } catch {} } };
+
+$("unlock").onsubmit = async e => {
+  e.preventDefault();
+  const password = $("password").value.trim();
+  $("open").disabled = true; $("open").textContent = "Opening"; $("error").textContent = "";
+  try {
+    const data = await unlock(password);
+    saved.set($("remember").checked ? password : null);
+    show(data);
+  } catch {
+    $("error").textContent = "That password didn't work. Type /loot in Discord to check it.";
+    $("password").select();
+  }
+  $("open").disabled = false; $("open").textContent = "Open loot";
+};
+$("search").oninput = $("sort").onchange = $("main").onchange = () => draw();
+if (saved.get()) unlock(saved.get()).then(show, () => saved.set(null));
+</script>
+</body>
+</html>
